@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --bg-alabaster: #FFFFFF;
+  --bg-ivory: #EDF8FD;
+  --bg-mint: #DFF3FC;
+  --ink-espresso: #142C43;
+  --ink-umber: #526A7D;
+  --accent-forest: #073B70;
+  --accent-deep: #052D56;
+  --accent-amber: #1687C9;
+  --border-hairline: #C8E2F0;
+}
+
+@theme inline {
+  --color-alabaster: var(--bg-alabaster);
+  --color-ivory: var(--bg-ivory);
+  --color-mint: var(--bg-mint);
+  --color-espresso: var(--ink-espresso);
+  --color-umber: var(--ink-umber);
+  --color-forest: var(--accent-forest);
+  --color-deepnavy: var(--accent-deep);
+  --color-amber: var(--accent-amber);
+  --color-hairline: var(--border-hairline);
+
+  --font-serif: var(--font-plus-jakarta), var(--font-devanagari), system-ui, sans-serif;
+  --font-hero: var(--font-plus-jakarta), var(--font-devanagari), system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta), var(--font-devanagari), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-alabaster);
+  color: var(--ink-espresso);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
