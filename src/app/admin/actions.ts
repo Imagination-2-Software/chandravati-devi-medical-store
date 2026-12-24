@@ -42,49 +42,78 @@ export async function addMedicineAction(input: {
   stock_quantity: number;
   is_rx: boolean;
 }) {
-  const { supabase, user } = await assertAdmin();
-  if (!input.brand_name.trim() || !input.generic_name.trim() || !input.manufacturer_name.trim()) {
-    throw new Error("Brand, generic name, and manufacturer are required.");
+  try {
+    const { supabase, user } = await assertAdmin();
+    if (!input.brand_name.trim() || !input.generic_name.trim() || !input.manufacturer_name.trim()) {
+      return { ok: false as const, error: "Brand, generic name, and manufacturer are required." };
+    }
+    if (Number.isNaN(input.mrp) || input.mrp < 0 || Number.isNaN(input.stock_quantity) || input.stock_quantity < 0) {
+      return { ok: false as const, error: "MRP and stock quantity cannot be negative." };
+    }
+
+    const { data, error } = await supabase
+      .from("medicines")
+      .insert({
+        brand_name: input.brand_name.trim(),
+        generic_name: input.generic_name.trim(),
+        salt_composition: input.salt_composition.trim() || input.generic_name.trim(),
+        manufacturer_name: input.manufacturer_name.trim(),
+        category: input.category,
+        dosage_form: input.dosage_form,
+        strength: input.strength.trim(),
+        pack_size: input.pack_size.trim(),
+        mrp: Number(input.mrp),
+        stock_quantity: Math.floor(Number(input.stock_quantity)),
+        low_stock_threshold: 10,
+        is_rx: Boolean(input.is_rx),
+        is_active: true,
+      })
+      .select("id, brand_name, generic_name, salt_composition, manufacturer_name, category, dosage_form, strength, pack_size, mrp, stock_quantity, low_stock_threshold, is_rx, is_active, updated_at")
+      .single();
+
+    if (error || !data) {
+      return { ok: false as const, error: error?.message || "Failed to insert medicine." };
+    }
+
+    await supabase.from("audit_logs").insert({
+      entity_type: "medicine",
+      entity_id: data.id,
+      action: "CREATE",
+      changed_fields: { brand_name: { old: null, new: data.brand_name } },
+      performed_by: user.id,
+    });
+
+    revalidatePath("/admin/medicines");
+    revalidatePath("/admin/stock");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/medicines");
+
+    return {
+      ok: true as const,
+      data: {
+        id: String(data.id),
+        brand_name: String(data.brand_name),
+        generic_name: String(data.generic_name),
+        salt_composition: String(data.salt_composition),
+        manufacturer_name: String(data.manufacturer_name),
+        category: String(data.category),
+        dosage_form: String(data.dosage_form),
+        strength: String(data.strength),
+        pack_size: String(data.pack_size),
+        mrp: Number(data.mrp),
+        stock_quantity: Number(data.stock_quantity),
+        low_stock_threshold: Number(data.low_stock_threshold),
+        is_rx: Boolean(data.is_rx),
+        is_active: Boolean(data.is_active),
+        updated_at: String(data.updated_at),
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false as const,
+      error: err instanceof Error ? err.message : "Failed to save medicine.",
+    };
   }
-  if (input.mrp < 0 || input.stock_quantity < 0) {
-    throw new Error("MRP and stock quantity cannot be negative.");
-  }
-
-  const { data, error } = await supabase
-    .from("medicines")
-    .insert({
-      brand_name: input.brand_name.trim(),
-      generic_name: input.generic_name.trim(),
-      salt_composition: input.salt_composition.trim() || input.generic_name.trim(),
-      manufacturer_name: input.manufacturer_name.trim(),
-      category: input.category,
-      dosage_form: input.dosage_form,
-      strength: input.strength.trim(),
-      pack_size: input.pack_size.trim(),
-      mrp: input.mrp,
-      stock_quantity: input.stock_quantity,
-      low_stock_threshold: 10,
-      is_rx: input.is_rx,
-      is_active: true,
-    })
-    .select("*")
-    .single();
-
-  if (error) throw new Error(error.message);
-
-  await supabase.from("audit_logs").insert({
-    entity_type: "medicine",
-    entity_id: data.id,
-    action: "CREATE",
-    changed_fields: { brand_name: { old: null, new: data.brand_name } },
-    performed_by: user.id,
-  });
-
-  revalidatePath("/admin/medicines");
-  revalidatePath("/admin/stock");
-  revalidatePath("/admin/dashboard");
-  revalidatePath("/medicines");
-  return data;
 }
 
 export async function updateMedicineFieldAction(

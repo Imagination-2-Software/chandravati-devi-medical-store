@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, MotionConfig } from "motion/react";
+import { motion, MotionConfig, AnimatePresence } from "motion/react";
 import { MessageCircle, Phone, Lock, Menu, X } from "lucide-react";
 import { PublicStoreSettings } from "@/types/database";
 import { Lang } from "@/lib/i18n";
@@ -63,7 +63,7 @@ export default function SiteHeader({
         }`}
       >
         {/* Left: Medical Cross Logo + Two-Line Store Name + Subtitle */}
-        <Link href="/" className="flex items-center gap-3 shrink-0">
+        <Link href="/" className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 xl:flex-initial">
           <div className="w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center shrink-0">
             <svg viewBox="0 0 40 40" className="w-full h-full" fill="none" aria-hidden="true">
               {/* Bold white medical cross */}
@@ -82,14 +82,14 @@ export default function SiteHeader({
               />
             </svg>
           </div>
-          <div className="flex flex-col text-left">
-            <span className="font-sans font-bold text-sm sm:text-base tracking-tight text-white leading-tight">
+          <div className="flex flex-col text-left min-w-0">
+            <span className="font-sans font-bold text-xs sm:text-base tracking-tight text-white leading-tight truncate">
               Chandravati Devi
             </span>
-            <span className="font-sans font-bold text-sm sm:text-base tracking-tight text-white leading-tight">
+            <span className="font-sans font-bold text-xs sm:text-base tracking-tight text-white leading-tight truncate">
               Medical Store
             </span>
-            <span className="text-[10px] font-sans text-white/75 whitespace-nowrap leading-tight mt-0.5">
+            <span className="hidden sm:block text-[10px] font-sans text-white/75 whitespace-nowrap leading-tight mt-0.5">
               Licensed Medical Store &amp; Healthcare Services
             </span>
           </div>
@@ -154,17 +154,34 @@ export default function SiteHeader({
         </div>
       </div>
 
+      <AnimatePresence>
       {mobileOpen && (
-        <div className="xl:hidden bg-forest border-t border-alabaster/15 px-4 py-4 space-y-2">
-          {NAV_LINKS.map((item) => {
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.2 }}
+          className="xl:hidden bg-[#073B70] border-t border-white/15 px-4 py-4 space-y-1.5 overflow-hidden"
+        >
+          {[
+            { href: "/", label: "Home" },
+            { href: "/about", label: "About Store" },
+            { href: "/medicines", label: "Medicines" },
+            { href: "/dispensary", label: "Dispensary" },
+            { href: "/pharmacist", label: "Pharmacist" },
+            { href: "/drug-licence", label: "Drug Licence" },
+            { href: "/contact", label: "Contact Us" },
+          ].map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`block py-2 text-base font-medium border-b border-alabaster/10 ${
-                  active ? "text-alabaster" : "text-alabaster/80"
+                className={`block px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[#DFF3FC] text-[#073B70]"
+                    : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 {item.label}
@@ -172,22 +189,23 @@ export default function SiteHeader({
             );
           })}
           {onToggleLang && (
-            <div className="pt-3">
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => {
                   onToggleLang();
                   setMobileOpen(false);
                 }}
-                className="w-full py-2.5 rounded-full text-sm font-medium border border-alabaster/30 text-alabaster hover:border-alabaster transition-colors"
+                className="w-full py-2.5 rounded-full text-sm font-medium border border-white/30 text-white hover:border-white transition-colors"
                 aria-label="Toggle language"
               >
                 {lang === "en" ? "EN | हिं" : "हिं | EN"}
               </button>
             </div>
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </motion.header>
     </MotionConfig>
   );

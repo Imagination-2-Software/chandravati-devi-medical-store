@@ -170,10 +170,11 @@ export default function AdminDashboard({
 
   const handleAddMed = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setFeedback(null);
     try {
-      const created = await addMedicineAction({
+      const res = await addMedicineAction({
         brand_name: newMed.brand_name,
         generic_name: newMed.generic_name,
         salt_composition: newMed.salt_composition,
@@ -186,8 +187,12 @@ export default function AdminDashboard({
         stock_quantity: Number(newMed.stock_quantity) || 0,
         is_rx: newMed.is_rx,
       });
-      setMedicines((prev) => [created, ...prev]);
-      setFeedback({ type: "ok", text: `Saved ${created.brand_name} to Supabase.` });
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error });
+        return;
+      }
+      setMedicines((prev) => [res.data, ...prev]);
+      setFeedback({ type: "ok", text: `Saved ${res.data.brand_name} to Supabase.` });
       setNewMed({
         brand_name: "",
         generic_name: "",
@@ -201,7 +206,6 @@ export default function AdminDashboard({
         stock_quantity: "",
         is_rx: true,
       });
-      router.refresh();
     } catch (err) {
       setFeedback({ type: "err", text: err instanceof Error ? err.message : "Failed to save medicine." });
     } finally {
