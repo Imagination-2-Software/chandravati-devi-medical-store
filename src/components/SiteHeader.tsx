@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, MotionConfig, AnimatePresence } from "motion/react";
-import { MessageCircle, Phone, Lock, Menu, X } from "lucide-react";
+import { MessageCircle, Phone, Menu, X } from "lucide-react";
 import { PublicStoreSettings } from "@/types/database";
 import { Lang } from "@/lib/i18n";
 
@@ -133,15 +133,6 @@ export default function SiteHeader({
             <Phone className="w-3.5 h-3.5" />
             <span>Call</span>
           </a>
-
-          <Link
-            href="/admin"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-white/30 text-white hover:border-white hover:bg-white/10 transition-colors shrink-0"
-            aria-label="Admin Login"
-            title="Admin Login"
-          >
-            <Lock className="w-3.5 h-3.5" />
-          </Link>
 
           <button
             type="button"
