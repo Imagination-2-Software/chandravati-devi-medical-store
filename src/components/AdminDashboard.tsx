@@ -2,7 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
+import {
+  addMedicineAction,
+  updateMedicineFieldAction,
+  deleteMedicineAction,
+} from "@/app/admin/actions";
 import {
   Package,
   Upload,
@@ -50,7 +56,10 @@ export default function AdminDashboard({
   initialStore,
   initialPharmacist,
 }: AdminDashboardProps) {
-  const [tab, setTab] = useState<Tab>("overview");
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("inventory");
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [medicines, setMedicines] = useState<AdminMedicine[]>(initialMedicines);
   const [store, setStore] = useState<PublicStoreSettings>(initialStore);
   const [pharmacist, setPharmacist] = useState<Pharmacist>(initialPharmacist);
@@ -109,83 +118,95 @@ export default function AdminDashboard({
     ]);
   };
 
-  const handleStockChange = (id: string, newQty: number) => {
+  const handleStockChange = async (id: string, newQty: number) => {
     const safeQty = Math.max(0, newQty);
-    setMedicines((prev) =>
-      prev.map((m) => {
-        if (m.id === id && m.stock_quantity !== safeQty) {
-          logChange("medicine", id, "STOCK_UPDATE", {
-            stock_quantity: { old: m.stock_quantity, new: safeQty },
-          });
-          return { ...m, stock_quantity: safeQty, updated_at: new Date().toISOString() };
-        }
-        return m;
-      })
-    );
+    const target = medicines.find((m) => m.id === id);
+    if (!target || target.stock_quantity === safeQty) return;
+    setFeedback(null);
+    try {
+      await updateMedicineFieldAction(id, "stock_quantity", target.stock_quantity, safeQty);
+      setMedicines((prev) =>
+        prev.map((m) =>
+          m.id === id ? { ...m, stock_quantity: safeQty, updated_at: new Date().toISOString() } : m
+        )
+      );
+      router.refresh();
+    } catch (err) {
+      setFeedback({ type: "err", text: err instanceof Error ? err.message : "Failed to update stock." });
+    }
   };
 
-  const handleMrpChange = (id: string, newMrp: number) => {
+  const handleMrpChange = async (id: string, newMrp: number) => {
     const safeMrp = Math.max(0, newMrp);
-    setMedicines((prev) =>
-      prev.map((m) => {
-        if (m.id === id && m.mrp !== safeMrp) {
-          logChange("medicine", id, "PRICE_UPDATE", {
-            mrp: { old: m.mrp, new: safeMrp },
-          });
-          return { ...m, mrp: safeMrp, updated_at: new Date().toISOString() };
-        }
-        return m;
-      })
-    );
+    const target = medicines.find((m) => m.id === id);
+    if (!target || target.mrp === safeMrp) return;
+    setFeedback(null);
+    try {
+      await updateMedicineFieldAction(id, "mrp", target.mrp, safeMrp);
+      setMedicines((prev) =>
+        prev.map((m) =>
+          m.id === id ? { ...m, mrp: safeMrp, updated_at: new Date().toISOString() } : m
+        )
+      );
+      router.refresh();
+    } catch (err) {
+      setFeedback({ type: "err", text: err instanceof Error ? err.message : "Failed to update MRP." });
+    }
   };
 
-  const handleDeleteMed = (id: string) => {
+  const handleDeleteMed = async (id: string) => {
     const target = medicines.find((m) => m.id === id);
     if (!target) return;
-    setMedicines((prev) => prev.filter((m) => m.id !== id));
-    logChange("medicine", id, "DELETE", {
-      brand_name: { old: target.brand_name, new: null },
-    });
+    setFeedback(null);
+    try {
+      await deleteMedicineAction(id, target.brand_name);
+      setMedicines((prev) => prev.filter((m) => m.id !== id));
+      setFeedback({ type: "ok", text: `Deleted ${target.brand_name}.` });
+      router.refresh();
+    } catch (err) {
+      setFeedback({ type: "err", text: err instanceof Error ? err.message : "Failed to delete medicine." });
+    }
   };
 
-  const handleAddMed = (e: React.FormEvent) => {
+  const handleAddMed = async (e: React.FormEvent) => {
     e.preventDefault();
-    const id = `med-${Date.now()}`;
-    const created: AdminMedicine = {
-      id,
-      brand_name: newMed.brand_name.trim(),
-      generic_name: newMed.generic_name.trim(),
-      salt_composition: newMed.salt_composition.trim(),
-      manufacturer_name: newMed.manufacturer_name.trim(),
-      category: newMed.category,
-      dosage_form: newMed.dosage_form,
-      strength: newMed.strength.trim(),
-      pack_size: newMed.pack_size.trim(),
-      mrp: Number(newMed.mrp) || 0,
-      stock_quantity: Number(newMed.stock_quantity) || 0,
-      low_stock_threshold: 10,
-      is_rx: newMed.is_rx,
-      is_active: true,
-      updated_at: new Date().toISOString(),
-    };
-    setMedicines((prev) => [created, ...prev]);
-    logChange("medicine", id, "CREATE", {
-      brand_name: { old: null, new: created.brand_name },
-      stock_quantity: { old: null, new: created.stock_quantity },
-    });
-    setNewMed({
-      brand_name: "",
-      generic_name: "",
-      salt_composition: "",
-      manufacturer_name: "",
-      category: "Prescription (Rx)",
-      dosage_form: "Tablet",
-      strength: "",
-      pack_size: "",
-      mrp: "",
-      stock_quantity: "",
-      is_rx: true,
-    });
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const created = await addMedicineAction({
+        brand_name: newMed.brand_name,
+        generic_name: newMed.generic_name,
+        salt_composition: newMed.salt_composition,
+        manufacturer_name: newMed.manufacturer_name,
+        category: newMed.is_rx ? "Prescription (Rx)" : "OTC",
+        dosage_form: newMed.dosage_form,
+        strength: newMed.strength,
+        pack_size: newMed.pack_size,
+        mrp: Number(newMed.mrp) || 0,
+        stock_quantity: Number(newMed.stock_quantity) || 0,
+        is_rx: newMed.is_rx,
+      });
+      setMedicines((prev) => [created, ...prev]);
+      setFeedback({ type: "ok", text: `Saved ${created.brand_name} to Supabase.` });
+      setNewMed({
+        brand_name: "",
+        generic_name: "",
+        salt_composition: "",
+        manufacturer_name: "",
+        category: "Prescription (Rx)",
+        dosage_form: "Tablet",
+        strength: "",
+        pack_size: "",
+        mrp: "",
+        stock_quantity: "",
+        is_rx: true,
+      });
+      router.refresh();
+    } catch (err) {
+      setFeedback({ type: "err", text: err instanceof Error ? err.message : "Failed to save medicine." });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -481,11 +502,23 @@ export default function AdminDashboard({
                 </label>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-forest text-alabaster text-xs font-mono uppercase tracking-wider"
+                  disabled={saving}
+                  className="px-4 py-2 bg-forest text-alabaster text-xs font-mono uppercase tracking-wider disabled:opacity-50"
                 >
-                  Save Medicine
+                  {saving ? "Saving..." : "Save Medicine"}
                 </button>
               </div>
+              {feedback && (
+                <div
+                  className={`p-3 rounded-xl border text-xs ${
+                    feedback.type === "ok"
+                      ? "bg-[#EDF8FD] border-[#073B70]/30 text-[#073B70]"
+                      : "bg-red-50 border-red-300 text-red-700"
+                  }`}
+                >
+                  {feedback.text}
+                </div>
+              )}
             </form>
 
             <div className="border border-hairline divide-y divide-hairline">

@@ -1,6 +1,27 @@
 -- Enable trigram extension for typo-tolerant and partial medicine search
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
+-- Admin Users table for strict role verification
+CREATE TABLE IF NOT EXISTS admin_users (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
+
+-- Helper function to verify if the current authenticated user is an admin
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.admin_users WHERE user_id = auth.uid()
+  );
+$$;
+
 CREATE TABLE IF NOT EXISTS store_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL DEFAULT 'Chandravati Devi Medical Store',
@@ -101,16 +122,44 @@ ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE stock_audits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE enquiries ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Public can read active medicines" ON medicines FOR SELECT TO anon, authenticated USING (is_active = true);
-CREATE POLICY "Public can read active pharmacists" ON pharmacists FOR SELECT TO anon, authenticated USING (is_active = true);
-CREATE POLICY "Public can read store settings" ON store_settings FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public can read manufacturer names" ON manufacturers FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public can insert enquiries" ON enquiries FOR INSERT TO anon, authenticated WITH CHECK (true);
+-- Public (anon + authenticated) Read Policies
+CREATE POLICY "Public can read active medicines" ON medicines
+  FOR SELECT TO anon, authenticated USING (is_active = true);
 
-CREATE POLICY "Admins full access medicines" ON medicines FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access audit_logs" ON audit_logs FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access stock_audits" ON stock_audits FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access enquiries" ON enquiries FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access store_settings" ON store_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access pharmacists" ON pharmacists FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Admins full access manufacturers" ON manufacturers FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Public can read active pharmacists" ON pharmacists
+  FOR SELECT TO anon, authenticated USING (is_active = true);
+
+CREATE POLICY "Public can read store settings" ON store_settings
+  FOR SELECT TO anon, authenticated USING (true);
+
+CREATE POLICY "Public can read manufacturer names" ON manufacturers
+  FOR SELECT TO anon, authenticated USING (true);
+
+-- Public can submit enquiries, but cannot read, update, or delete others' enquiries
+CREATE POLICY "Public can insert enquiries" ON enquiries
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+
+-- Admin-Only Policies (verified via public.is_admin())
+CREATE POLICY "Admins full access admin_users" ON admin_users
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access medicines" ON medicines
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access audit_logs" ON audit_logs
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access stock_audits" ON stock_audits
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access enquiries" ON enquiries
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access store_settings" ON store_settings
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access pharmacists" ON pharmacists
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+CREATE POLICY "Admins full access manufacturers" ON manufacturers
+  FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
