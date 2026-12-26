@@ -71,10 +71,144 @@ export default function HomeProfile({ store, pharmacist }: HomeProfileProps) {
 
         <main className="flex-1">
           {/* 1. EDITORIAL SPLIT HERO */}
-          <section className="bg-[#EDF8FD] border-b border-[#C8E2F0] overflow-hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-5 space-y-4">
-                <h1 className="hero-brand font-sans font-bold text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.12] tracking-tight text-[#073B70]">
+          <section className="relative bg-[#EDF8FD] border-b border-[#C8E2F0] overflow-hidden">
+            {/* Element 3: Bottom Medical Wave Decoration */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-20 sm:h-24 z-0 overflow-hidden"
+            >
+              <svg
+                viewBox="0 0 1440 120"
+                fill="none"
+                preserveAspectRatio="none"
+                className="w-full h-full"
+              >
+                <motion.path
+                  d="M0,78 C240,115 480,32 720,68 C960,104 1200,36 1440,72 L1440,120 L0,120 Z"
+                  fill="#DFF3FC"
+                  fillOpacity="0.65"
+                  animate={{ y: [0, -3, 0] }}
+                  transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+                />
+                <motion.path
+                  d="M0,92 C300,52 600,112 900,76 C1140,48 1320,88 1440,82 L1440,120 L0,120 Z"
+                  fill="#CFEAFB"
+                  fillOpacity="0.45"
+                  animate={{ y: [0, 3, 0] }}
+                  transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                />
+                <path
+                  d="M0,66 C260,102 520,26 780,62 C1040,98 1260,40 1440,66"
+                  stroke="#9CCBE8"
+                  strokeWidth="1"
+                  strokeOpacity="0.55"
+                />
+                <path
+                  d="M0,84 C280,46 580,106 880,70 C1120,42 1300,84 1440,76"
+                  stroke="#9CCBE8"
+                  strokeWidth="0.9"
+                  strokeOpacity="0.4"
+                />
+              </svg>
+
+              {/* Floating Capsule Icon */}
+              <motion.svg
+                viewBox="0 0 48 48"
+                fill="none"
+                className="hidden sm:block absolute left-[7%] bottom-3 w-10 h-10 text-[#1F5F99]"
+                animate={{ y: [0, -4, 0], rotate: [-4, 4, -4] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <g transform="rotate(-35 24 24)">
+                  <rect
+                    x="15"
+                    y="6"
+                    width="18"
+                    height="36"
+                    rx="9"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
+                  <line
+                    x1="15"
+                    y1="24"
+                    x2="33"
+                    y2="24"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
+                </g>
+              </motion.svg>
+
+              {/* Heartbeat/ECG Line + Medical Cross */}
+              <svg
+                viewBox="0 0 220 48"
+                fill="none"
+                className="hidden sm:block absolute left-[28%] lg:left-[26%] bottom-3 w-48 h-11 text-[#1F5F99]"
+              >
+                <motion.path
+                  d="M4 26 H46 L54 16 L62 36 L70 10 L78 32 L84 26 H132"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: 0, opacity: 0.4 }}
+                  animate={{ pathLength: 1, opacity: 0.9 }}
+                  transition={{ duration: 1.6, ease: "easeInOut" }}
+                />
+                <motion.path
+                  d="M150 14 H160 V22 H168 V32 H160 V40 H150 V32 H142 V22 H150 Z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                  animate={{ opacity: [0.45, 0.95, 0.45] }}
+                  transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+                />
+              </svg>
+            </div>
+
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-5 space-y-4 relative">
+                {/* Element 2: Medical Hexagon Pattern */}
+                <motion.svg
+                  aria-hidden="true"
+                  viewBox="0 0 120 96"
+                  fill="none"
+                  className="pointer-events-none select-none hidden sm:block absolute -top-4 right-0 lg:right-2 w-24 h-20 text-[#7CBCE3]"
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <motion.polygon
+                    points="34,12 52,22 52,42 34,52 16,42 16,22"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    animate={{ opacity: [0.45, 0.85, 0.45] }}
+                    transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <path
+                    d="M34 25 V39 M27 32 H41"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    opacity="0.7"
+                  />
+                  <motion.polygon
+                    points="74,8 88,16 88,32 74,40 60,32 60,16"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    animate={{ opacity: [0.35, 0.75, 0.35] }}
+                    transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
+                  />
+                  <motion.polygon
+                    points="64,44 82,54 82,74 64,84 46,74 46,54"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    animate={{ opacity: [0.3, 0.7, 0.3] }}
+                    transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1.4 }}
+                  />
+                </motion.svg>
+
+                <h1 className="hero-brand font-sans font-bold text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.12] tracking-tight text-[#073B70] pr-16 sm:pr-24">
                   {store.name}
                 </h1>
 
@@ -111,7 +245,7 @@ export default function HomeProfile({ store, pharmacist }: HomeProfileProps) {
                 </div>
               </div>
 
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-7 relative">
                 <div className="relative aspect-[4/3] lg:aspect-[16/10] w-full overflow-hidden rounded-2xl lg:[clip-path:ellipse(92%_110%_at_92%_50%)] bg-white">
                   <Image
                     src="/images/pharmacy-hero-blue.jpg"
@@ -121,6 +255,42 @@ export default function HomeProfile({ store, pharmacist }: HomeProfileProps) {
                     sizes="(max-width: 1024px) 100vw, 58vw"
                     className="object-cover object-center"
                   />
+                </div>
+
+                {/* Element 4: Open 24 Hours Circular Badge */}
+                <div className="absolute bottom-3 left-3 sm:bottom-5 sm:left-4 lg:bottom-6 lg:-left-4 z-20 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white shadow-md border border-[#C8E2F0] flex flex-col items-center justify-center text-[#073B70]">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 80 80"
+                    fill="none"
+                    className="absolute inset-0 w-full h-full"
+                  >
+                    <path
+                      d="M40 9 A31 31 0 1 0 68 53"
+                      stroke="#073B70"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M40 9 A31 31 0 0 1 65 23"
+                      stroke="#073B70"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M60 23 L66 24 L65 18"
+                      stroke="#073B70"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span className="font-sans font-extrabold text-xl sm:text-2xl leading-none">
+                    24
+                  </span>
+                  <span className="font-sans font-bold text-[10px] sm:text-xs leading-tight mt-0.5">
+                    Hours
+                  </span>
                 </div>
               </div>
             </div>
